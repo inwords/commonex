@@ -29,4 +29,5 @@ export const UserV4Routes = {
   createExpense: `/event/:eventId/expense`,
   reviseExpense: `/event/:eventId/expense/:id/revisions`,
   getExpenseHistory: `/event/:eventId/expense/:id/history`,
+  getEventExpensesHistory: `/event/:eventId/expenses/history`,
 };
