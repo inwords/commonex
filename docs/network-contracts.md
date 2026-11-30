@@ -139,6 +139,18 @@ Current client usage:
 - Because `currency_rate.updatedAt` comes from the shared daily rate row, hidden unsupported rate-key changes in that row can still invalidate the public `/api/v3/user/currencies/all` validator even when the supported response payload is otherwise unchanged.
 - `currency.updatedAt` is part of the cache contract for `/api/v3/user/currencies/all`: any change to returned currency fields must also update `currency.updatedAt`.
 
+## Expense Version Reads
+
+These V4 read endpoints use `POST` with `{ "pinCode": "1234" }` in the JSON body and return complete expense snapshots:
+
+| Endpoint | Response |
+| --- | --- |
+| `/api/v4/user/event/:eventId/expenses` | The latest version of each expense in the event. |
+| `/api/v4/user/event/:eventId/expense/:id/history` | Every saved version of one expense, ordered by version ascending. |
+| `/api/v4/user/event/:eventId/expenses/history` | Every saved version of every expense in the event, as a flat array ordered by expense ID ascending, then version ascending. |
+
+All three enforce event access and mobile protocol compatibility. Event-wide reads return `[]` for an accessible event with no expenses. The history responses include previous versions; clients must select the latest version per expense before calculating balances or displaying the current expense list.
+
 ## Idempotency
 
 Mutating backend routes may accept an optional `Idempotency-Key` header. Header names are case-insensitive on HTTP, but shared mobile code uses the canonical spelling from the HTTP reference.
