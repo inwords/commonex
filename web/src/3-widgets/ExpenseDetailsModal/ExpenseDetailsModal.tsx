@@ -37,7 +37,7 @@ export const ExpenseDetailsModal = observer(() => {
   if (expense.currencyId !== eventStore.currentEvent?.currencyId && expense.splitInformation.length > 0) {
     const firstSplit = expense.splitInformation[0];
     if (firstSplit.amount > 0) {
-      exchangeRate = Number(Number(firstSplit.exchangedAmount / firstSplit.amount).toFixed(2));
+      exchangeRate = Number((firstSplit.exchangedAmount / firstSplit.amount).toPrecision(8));
     }
   }
 

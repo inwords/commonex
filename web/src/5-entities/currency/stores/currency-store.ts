@@ -1,5 +1,5 @@
 import {makeAutoObservable} from 'mobx';
-import {Currency} from '@/5-entities/currency/types/types';
+import type {Currency} from '../types/types';
 
 export class CurrencyStore {
   currencies: Array<Currency> = [];
@@ -31,15 +31,15 @@ export class CurrencyStore {
     return this.exchangeRate[currency.code];
   }
 
-  calculateExchangeRate(fromCurrencyId: string, toCurrencyId: string): number {
+  calculateExchangeRate(fromCurrencyId: string, toCurrencyId: string): number | undefined {
     const fromRate = this.getCurrencyRate(fromCurrencyId);
     const toRate = this.getCurrencyRate(toCurrencyId);
 
     if (!fromRate || !toRate) {
-      return 1; // fallback
+      return undefined;
     }
 
-    return Number((toRate / fromRate).toFixed(2));
+    return Number((toRate / fromRate).toPrecision(8));
   }
 
   setCurrenciesWithRates(data: {currencies: Array<Currency>; exchangeRate: Record<string, number>}) {

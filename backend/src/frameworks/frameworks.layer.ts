@@ -16,25 +16,20 @@ import {appDbConfig} from './relational-data-service/postgres/config';
 import {RelationalDataService} from './relational-data-service/postgres/relational-data-service';
 
 export const initOrUpdateCurrencies = async (rDataService: RelationalDataServiceAbstract): Promise<void> => {
-  await rDataService.transaction('REPEATABLE READ', async (trx) => {
+  await rDataService.transaction('READ COMMITTED', async (trx) => {
+    await rDataService.acquireTransactionLock('commonex:seed:currencies', trx);
+
     const [currencies] = await rDataService.currency.findAll(
       {codes: [...new SupportedCurrencyService().supportedCodes]},
       trx,
     );
+    const existingCodes = new Set(currencies.map(({code}) => code));
+    const missingCurrencies = CURRENCIES_LIST.filter(({code}) => !existingCodes.has(code)).map(
+      (currency) => new CurrencyValueObject(currency).value,
+    );
 
-    if (!currencies.length) {
-      const currencies = CURRENCIES_LIST.map((currency) => new CurrencyValueObject(currency).value);
-
-      await rDataService.currency.insert(currencies, trx);
-    } else if (currencies.length !== CURRENCIES_LIST.length) {
-      const existingCodes = new Set(currencies.map((c) => c.code));
-      const missingCurrencies = CURRENCIES_LIST.filter((c) => !existingCodes.has(c.code)).map(
-        (c) => new CurrencyValueObject(c).value,
-      );
-
-      if (missingCurrencies.length > 0) {
-        await rDataService.currency.insert(missingCurrencies, trx);
-      }
+    if (missingCurrencies.length > 0) {
+      await rDataService.currency.insert(missingCurrencies, trx);
     }
   });
 };

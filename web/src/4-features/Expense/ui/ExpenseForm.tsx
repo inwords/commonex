@@ -99,9 +99,7 @@ const ExpenseFormContent = observer(({readOnly = false}: Omit<Props, 'expenseDat
     }
 
     const autoRate = currencyStore.calculateExchangeRate(currencyId, eventCurrencyId);
-    if (autoRate > 0) {
-      setValue('exchangeRate', Number(autoRate.toFixed(2)));
-    }
+    setValue('exchangeRate', autoRate);
   }, [currencyId, eventCurrencyId, readOnly, setValue]);
 
   return (

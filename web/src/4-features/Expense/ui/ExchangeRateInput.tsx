@@ -26,7 +26,7 @@ export const ExchangeRateInput = observer(({disabled = false}: Props) => {
       type="number"
       disabled={disabled}
       inputProps={{
-        step: 0.000001,
+        step: 'any',
         min: 0,
       }}
     />

@@ -20,6 +20,7 @@ export interface IRelationalDataService {
     <T>(runInTransaction: (trx: ITransaction) => Promise<T>): Promise<T>;
     <T>(isolationLevel: ITransactionIsolationLevel, runInTransaction: (trx: ITransaction) => Promise<T>): Promise<T>;
   };
+  acquireTransactionLock: (key: string, trx: ITransaction) => Promise<void>;
   tryAcquireTransactionLock: (key: string, trx: ITransaction) => Promise<boolean>;
   destroy: () => Promise<void>;
   healthCheck: () => Promise<void>;

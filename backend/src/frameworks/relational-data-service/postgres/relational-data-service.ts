@@ -74,6 +74,11 @@ export class RelationalDataService implements RelationalDataServiceAbstract {
     return this.dataSource.transaction(isolationLevelOrCallback, runWithHandle);
   }
 
+  async acquireTransactionLock(key: string, trx: ITransaction): Promise<void> {
+    const manager = requireTransactionManager(this.dataSource, trx);
+    await manager.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key]);
+  }
+
   async tryAcquireTransactionLock(key: string, trx: ITransaction): Promise<boolean> {
     const manager = requireTransactionManager(this.dataSource, trx);
     const rows = await manager.query<{acquired: boolean}[]>(

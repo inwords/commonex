@@ -55,6 +55,14 @@ describe('initOrUpdateCurrencies', () => {
     expect(usd).toMatchObject({id: 'existing-usd'});
   });
 
+  it('seeds each currency once when two app instances start concurrently', async () => {
+    await Promise.all([initOrUpdateCurrencies(relationalDataService), initOrUpdateCurrencies(relationalDataService)]);
+
+    const [currencies] = await relationalDataService.currency.findAll({orderBy: 'code'});
+
+    expect(currencies.map(({code}) => code)).toEqual(expectedCodes);
+  });
+
   it('changes nothing when every currency exists', async () => {
     await initOrUpdateCurrencies(relationalDataService);
     const [before] = await relationalDataService.currency.findAll({
