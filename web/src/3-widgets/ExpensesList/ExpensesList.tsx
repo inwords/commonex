@@ -88,7 +88,7 @@ export const ExpensesList = observer(() => {
 
                 {isMultiCurrency && (
                   <Typography variant="body2" sx={{mt: 0.5, color: 'text.secondary'}}>
-                    {content.ExpensesList.currency} {expenseCurrencyCode} (курс: {exchangeRate.toFixed(2)}
+                    {content.ExpensesList.currency} {expenseCurrencyCode} (курс: {Number(exchangeRate.toPrecision(8))}
                     {e.isCustomRate && ` ${content.ExpensesList.manual}`})
                   </Typography>
                 )}

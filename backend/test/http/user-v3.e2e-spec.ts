@@ -17,7 +17,7 @@ describe('HTTP /v3/user/currencies/all', () => {
   });
 
   it('returns currencies with rates, a weak ETag and no-cache headers', async () => {
-    await insertTodayRate(testApp.rDataService, {USD: 1, EUR: 0.92, XXX: 5});
+    await insertTodayRate(testApp.rDataService, {USD: 1, EUR: 0.92, VND: 25000, XXX: 5});
 
     const response = await testApp.app.inject({method: 'GET', url: '/v3/user/currencies/all'});
     const body = response.json<{currencies: {code: string}[]; exchangeRate: Record<string, number>}>();
@@ -25,8 +25,45 @@ describe('HTTP /v3/user/currencies/all', () => {
     expect(response.statusCode).toBe(200);
     expect(response.headers['cache-control']).toBe('private, no-cache');
     expect(response.headers.etag).toMatch(/^W\/"currencies-v3-[0-9a-f]{40}"$/);
-    expect(body.currencies.map((currency) => currency.code)).toEqual(['AED', 'EUR', 'JPY', 'RUB', 'TRY', 'USD']);
-    expect(body.exchangeRate).toEqual({USD: 1, EUR: 0.92});
+    expect(body.currencies.map((currency) => currency.code)).toEqual([
+      'AED',
+      'AMD',
+      'AUD',
+      'BRL',
+      'CAD',
+      'CHF',
+      'CNY',
+      'CZK',
+      'DKK',
+      'EUR',
+      'GBP',
+      'GEL',
+      'HKD',
+      'HUF',
+      'IDR',
+      'ILS',
+      'INR',
+      'JPY',
+      'KRW',
+      'KZT',
+      'MXN',
+      'MYR',
+      'NOK',
+      'NZD',
+      'PHP',
+      'PLN',
+      'RON',
+      'RSD',
+      'RUB',
+      'SEK',
+      'SGD',
+      'THB',
+      'TRY',
+      'USD',
+      'UZS',
+      'VND',
+    ]);
+    expect(body.exchangeRate).toEqual({USD: 1, EUR: 0.92, VND: 25000});
   });
 
   it('returns 304 with the same ETag when If-None-Match matches', async () => {

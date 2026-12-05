@@ -33,7 +33,7 @@ export class ExpenseService {
     const isCustomRate =
       isCurrenciesDifferent &&
       exchangeRate !== undefined &&
-      Number(exchangeRate).toFixed(2) !== Number(autoRate).toFixed(2);
+      Number(exchangeRate) !== autoRate;
 
     if (isCustomRate && exchangeRate) {
       if (expenseStore.splitOption === '1') {
