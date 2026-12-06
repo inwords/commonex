@@ -87,11 +87,11 @@ describe('HTTP /v3/user/currencies/all', () => {
     await insertTodayRate(testApp.rDataService, {USD: 1, THB: 32, VND: 25000});
     const url = '/v3/user/currencies/all';
     const full = await testApp.app.inject({method: 'GET', url});
-    const search = (currencyCode: string, etag?: string): Promise<LightMyRequestResponse> =>
+    const search = (searchQuery: string, etag?: string): Promise<LightMyRequestResponse> =>
       testApp.app.inject({
         method: 'GET',
         url,
-        query: {currencyCode},
+        query: {search: searchQuery},
         headers: etag ? {'if-none-match': etag} : {},
       });
 

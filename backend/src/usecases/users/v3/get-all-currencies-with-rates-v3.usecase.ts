@@ -28,8 +28,8 @@ type Output = Result<
   CurrencyRateNotFoundError
 >;
 
-export const normalizeCurrencySearch = (currencyCode: string | undefined): string =>
-  currencyCode?.trim().toLowerCase() ?? '';
+export const normalizeCurrencySearch = (searchQuery: string | undefined): string =>
+  searchQuery?.trim().toLowerCase() ?? '';
 
 const currencySearchNames = ['en', 'ru'].map((locale) => ({
   currencies: new Intl.DisplayNames(locale, {type: 'currency'}),
@@ -49,7 +49,7 @@ export class GetAllCurrenciesWithRatesUseCaseV3 implements UseCase<string | unde
     private readonly supportedCurrencyService: SupportedCurrencyServiceAbstract,
   ) {}
 
-  public async execute(currencyCode?: string): Promise<Output> {
+  public async execute(searchQuery?: string): Promise<Output> {
     const currentDate = getCurrentDateWithoutTimeUTC();
     const [[currencies], [currencyRate]] = await Promise.all([
       this.rDataService.currency.findAll({
@@ -65,7 +65,7 @@ export class GetAllCurrenciesWithRatesUseCaseV3 implements UseCase<string | unde
 
     const exchangeRate: SupportedExchangeRateMap = this.supportedCurrencyService.filterRates(currencyRate.rate);
     const supportedCurrencies = this.supportedCurrencyService.filterCurrencies(currencies);
-    const search = normalizeCurrencySearch(currencyCode);
+    const search = normalizeCurrencySearch(searchQuery);
     const matchingCurrencies = search
       ? supportedCurrencies.filter(({code}) => matchesCurrencySearch(code, search))
       : supportedCurrencies;
