@@ -36,6 +36,7 @@ export class CurrencyStore {
     const toRate = this.getCurrencyRate(toCurrencyId);
 
     if (!fromRate || !toRate) {
+      // Leave the form rate empty when the API cannot supply a conversion.
       return undefined;
     }
 

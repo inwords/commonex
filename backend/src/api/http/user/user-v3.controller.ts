@@ -55,7 +55,7 @@ export class UserV3Controller {
     @Res() response: RouteReply,
     @Query() query: GetAllCurrenciesQueryDto = {},
   ): Promise<void> {
-    const search = query.q?.trim().toLowerCase() ?? '';
+    const search = query.currencyCode?.trim().toLowerCase() ?? '';
     const searchVersion = search ? {search} : {};
     const ifNoneMatch = normalizeIfNoneMatchHeader(ifNoneMatchHeader);
     let payload: GetAllCurrenciesRouteData | null = null;
