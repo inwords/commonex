@@ -116,6 +116,9 @@ const ru = {
   },
   Currency: {
     label: 'Валюта',
+    searching: 'Ищем валюту…',
+    noResults: 'Валюты не найдены',
+    searchError: 'Не удалось найти валюту',
   },
   ExchangeRate: {
     label: 'Курс обмена',
