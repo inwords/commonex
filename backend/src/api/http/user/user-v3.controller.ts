@@ -45,20 +45,20 @@ export class UserV3Controller {
     @Res() response: RouteReply,
     @Query() query: GetAllCurrenciesQueryDto = {},
   ): Promise<void> {
-    const search = normalizeCurrencySearch(query.currencyCode);
+    const search = normalizeCurrencySearch(query.search);
     const searchVersion = search ? {search} : {};
     const ifNoneMatch = normalizeIfNoneMatchHeader(ifNoneMatchHeader);
     let payload: GetAllCurrenciesRouteData | null = null;
     let version: CurrenciesV3Version;
 
     if (ifNoneMatch == null) {
-      payload = await this.getAllCurrenciesOrThrow(query.currencyCode);
+      payload = await this.getAllCurrenciesOrThrow(query.search);
       version = {...payload.version, ...searchVersion};
     } else {
       version = {...(await this.getVersionOrThrow()), ...searchVersion};
 
       if (!isCurrenciesV3NotModified(ifNoneMatch, version)) {
-        payload = await this.getAllCurrenciesOrThrow(query.currencyCode);
+        payload = await this.getAllCurrenciesOrThrow(query.search);
         version = {...payload.version, ...searchVersion};
       }
     }
@@ -78,8 +78,8 @@ export class UserV3Controller {
     return unwrapResult(result);
   }
 
-  private async getAllCurrenciesOrThrow(currencyCode: string | undefined): Promise<GetAllCurrenciesRouteData> {
-    const result = await this.getAllCurrenciesWithRatesUseCase.execute(currencyCode);
+  private async getAllCurrenciesOrThrow(search: string | undefined): Promise<GetAllCurrenciesRouteData> {
+    const result = await this.getAllCurrenciesWithRatesUseCase.execute(search);
 
     return unwrapResult(result);
   }

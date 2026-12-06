@@ -2,9 +2,9 @@ import type {Currency} from '@/5-entities/currency/types/types';
 import {httpClient} from '@/6-shared/api/http-client';
 
 export const getCurrenciesWithRates = async (
-  currencyCode?: string,
+  search?: string,
   signal?: AbortSignal,
 ): Promise<{currencies: Currency[]; exchangeRate: Record<string, number>}> => {
-  const search = currencyCode ? `?${new URLSearchParams({currencyCode})}` : '';
-  return await httpClient.request(`/v3/user/currencies/all${search}`, {method: 'GET', signal});
+  const query = search ? `?${new URLSearchParams({search})}` : '';
+  return await httpClient.request(`/v3/user/currencies/all${query}`, {method: 'GET', signal});
 };
