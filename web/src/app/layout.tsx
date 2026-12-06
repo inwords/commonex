@@ -1,15 +1,11 @@
 import type {Metadata, Viewport} from 'next';
 import './globals.css';
-import {Roboto} from 'next/font/google';
+import '@fontsource/roboto/300.css';
+import '@fontsource/roboto/400.css';
+import '@fontsource/roboto/500.css';
+import '@fontsource/roboto/700.css';
 import {ClientProviders} from './ClientProviders';
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
-
-// If loading a variable font, you don't need to specify the font weight
-const roboto = Roboto({
-  weight: ['300', '400', '500', '700'],
-  display: 'swap',
-  subsets: ['cyrillic', 'latin'],
-});
 
 export const metadata: Metadata = {
   title: 'CommonEx - Учёт общих расходов в поездках и мероприятиях',
@@ -68,7 +64,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ru" className={roboto.className} suppressHydrationWarning>
+    <html lang="ru" suppressHydrationWarning>
       <head>
         <InitColorSchemeScript defaultMode="system" />
       </head>

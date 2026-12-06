@@ -4,6 +4,10 @@
   margin: 0;
 }
 
+html {
+  font-family: Roboto, Arial, sans-serif;
+}
+
 html,
 body {
   height: 100%;
