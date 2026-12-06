@@ -28,14 +28,28 @@ type Output = Result<
   CurrencyRateNotFoundError
 >;
 
+export const normalizeCurrencySearch = (currencyCode: string | undefined): string =>
+  currencyCode?.trim().toLowerCase() ?? '';
+
+const currencySearchNames = ['en', 'ru'].map((locale) => ({
+  currencies: new Intl.DisplayNames(locale, {type: 'currency'}),
+  countries: new Intl.DisplayNames(locale, {type: 'region'}),
+}));
+
+const matchesCurrencySearch = (code: string, search: string): boolean =>
+  [
+    code,
+    ...currencySearchNames.flatMap(({currencies, countries}) => [currencies.of(code), countries.of(code.slice(0, 2))]),
+  ].some((name) => name?.toLowerCase().includes(search));
+
 @Injectable()
-export class GetAllCurrenciesWithRatesUseCaseV3 implements UseCase<void, Output> {
+export class GetAllCurrenciesWithRatesUseCaseV3 implements UseCase<string | undefined, Output> {
   constructor(
     private readonly rDataService: RelationalDataServiceAbstract,
     private readonly supportedCurrencyService: SupportedCurrencyServiceAbstract,
   ) {}
 
-  public async execute(): Promise<Output> {
+  public async execute(currencyCode?: string): Promise<Output> {
     const currentDate = getCurrentDateWithoutTimeUTC();
     const [[currencies], [currencyRate]] = await Promise.all([
       this.rDataService.currency.findAll({
@@ -50,20 +64,20 @@ export class GetAllCurrenciesWithRatesUseCaseV3 implements UseCase<void, Output>
     }
 
     const exchangeRate: SupportedExchangeRateMap = this.supportedCurrencyService.filterRates(currencyRate.rate);
-    const response = {
-      currencies: this.supportedCurrencyService.filterCurrencies(currencies).map((currency) => ({
-        id: currency.id,
-        code: currency.code,
-        updatedAt: currency.updatedAt,
-      })),
-      exchangeRate,
-    };
+    const supportedCurrencies = this.supportedCurrencyService.filterCurrencies(currencies);
+    const search = normalizeCurrencySearch(currencyCode);
+    const matchingCurrencies = search
+      ? supportedCurrencies.filter(({code}) => matchesCurrencySearch(code, search))
+      : supportedCurrencies;
 
     return success({
-      response,
+      response: {
+        currencies: matchingCurrencies.map(({id, code, updatedAt}) => ({id, code, updatedAt})),
+        exchangeRate,
+      },
       version: buildCurrenciesV3VersionFromResponse({
         rateUpdatedAt: currencyRate.updatedAt,
-        currencies: response.currencies,
+        currencies: supportedCurrencies,
       }),
     });
   }
