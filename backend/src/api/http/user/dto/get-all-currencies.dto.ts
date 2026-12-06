@@ -12,7 +12,7 @@ export class GetAllCurrenciesQueryDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  q?: string;
+  currencyCode?: string;
 }
 
 export class CurrencyV3ResponseDto {
