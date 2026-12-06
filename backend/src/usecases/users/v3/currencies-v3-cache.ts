@@ -6,6 +6,7 @@ import {ICurrency} from '#domain/entities/currency.entity';
 export interface CurrenciesV3Version {
   rateUpdatedAt: ICurrencyRate['updatedAt'];
   currenciesUpdatedAt: ICurrency['updatedAt'][];
+  search?: string;
 }
 
 interface CacheHeadersReply {
@@ -42,6 +43,7 @@ export const buildCurrenciesV3VersionFromResponse = ({
 export const buildCurrenciesV3WeakEtag = (version: CurrenciesV3Version): string => {
   const serializedMetadata = JSON.stringify({
     version: 3,
+    search: version.search,
     rateUpdatedAt: version.rateUpdatedAt.toISOString(),
     currenciesUpdatedAt: version.currenciesUpdatedAt.map((updatedAt) => updatedAt.toISOString()),
   });

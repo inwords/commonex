@@ -1,4 +1,4 @@
-import {Controller, Get, Headers, HttpStatus, Res} from '@nestjs/common';
+import {Controller, Get, Headers, HttpStatus, Query, Res} from '@nestjs/common';
 import {ApiResponse, ApiTags} from '@nestjs/swagger';
 
 import {GetAllCurrenciesWithRatesUseCaseV3, GetCurrenciesV3VersionUseCase} from '#usecases/users/v3';
@@ -10,7 +10,7 @@ import {
 
 import {unwrapResult} from '#api/unwrap-result';
 
-import {GetAllCurrenciesWithRatesResponseDto} from './dto/get-all-currencies.dto';
+import {GetAllCurrenciesQueryDto, GetAllCurrenciesWithRatesResponseDto} from './dto/get-all-currencies.dto';
 import {UserV3Routes} from './user.constants';
 
 interface RouteReply {
@@ -28,6 +28,17 @@ const normalizeIfNoneMatchHeader = (ifNoneMatchHeader: string | string[] | undef
   return Array.isArray(ifNoneMatchHeader) ? ifNoneMatchHeader.join(',') : ifNoneMatchHeader;
 };
 
+const currencySearchNames = ['en', 'ru'].map((locale) => ({
+  currencies: new Intl.DisplayNames(locale, {type: 'currency'}),
+  countries: new Intl.DisplayNames(locale, {type: 'region'}),
+}));
+
+const matchesCurrencySearch = (code: string, search: string): boolean =>
+  [
+    code,
+    ...currencySearchNames.flatMap(({currencies, countries}) => [currencies.of(code), countries.of(code.slice(0, 2))]),
+  ].some((name) => name?.toLowerCase().includes(search));
+
 @Controller(UserV3Routes.root)
 @ApiTags('User V3')
 export class UserV3Controller {
@@ -42,20 +53,23 @@ export class UserV3Controller {
   async getAllCurrencies(
     @Headers('if-none-match') ifNoneMatchHeader: string | string[] | undefined,
     @Res() response: RouteReply,
+    @Query() query: GetAllCurrenciesQueryDto = {},
   ): Promise<void> {
+    const search = query.q?.trim().toLowerCase() ?? '';
+    const searchVersion = search ? {search} : {};
     const ifNoneMatch = normalizeIfNoneMatchHeader(ifNoneMatchHeader);
     let payload: GetAllCurrenciesRouteData | null = null;
     let version: CurrenciesV3Version;
 
     if (ifNoneMatch == null) {
       payload = await this.getAllCurrenciesOrThrow();
-      version = payload.version;
+      version = {...payload.version, ...searchVersion};
     } else {
-      version = await this.getVersionOrThrow();
+      version = {...(await this.getVersionOrThrow()), ...searchVersion};
 
       if (!isCurrenciesV3NotModified(ifNoneMatch, version)) {
         payload = await this.getAllCurrenciesOrThrow();
-        version = payload.version;
+        version = {...payload.version, ...searchVersion};
       }
     }
 
@@ -65,7 +79,11 @@ export class UserV3Controller {
       return;
     }
 
-    response.code(HttpStatus.OK).send(payload.response);
+    const body = payload.response;
+    const currencies = search
+      ? body.currencies.filter(({code}) => matchesCurrencySearch(code, search))
+      : body.currencies;
+    response.code(HttpStatus.OK).send({...body, currencies});
   }
 
   private async getVersionOrThrow(): Promise<CurrenciesV3Version> {
