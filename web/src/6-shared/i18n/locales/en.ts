@@ -118,6 +118,9 @@ const en: Locale = {
   },
   Currency: {
     label: 'Currency',
+    searching: 'Searching currencies…',
+    noResults: 'No currencies found',
+    searchError: 'Could not search currencies',
   },
   ExchangeRate: {
     label: 'Exchange rate',
