@@ -1,6 +1,19 @@
-import {ApiProperty} from '@nestjs/swagger';
+import {ApiProperty, ApiPropertyOptional} from '@nestjs/swagger';
+import {IsOptional, IsString, MaxLength} from 'class-validator';
 
 import {CurrencyCode} from '#domain/entities/currency.entity';
+
+export class GetAllCurrenciesQueryDto {
+  @ApiPropertyOptional({
+    description: 'Filter by currency code, currency name or country',
+    example: 'Таиланд',
+    maxLength: 100,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+}
 
 export class CurrencyV3ResponseDto {
   @ApiProperty()

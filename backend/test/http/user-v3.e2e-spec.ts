@@ -1,3 +1,5 @@
+import type {LightMyRequestResponse} from 'fastify';
+
 import {insertTodayRate} from '../support/fixtures';
 import {TestApp, createTestApp} from '../support/test-app';
 
@@ -79,6 +81,37 @@ describe('HTTP /v3/user/currencies/all', () => {
     expect(second.statusCode).toBe(304);
     expect(second.headers.etag).toBe(first.headers.etag);
     expect(second.body).toBe('');
+  });
+
+  it('filters by code, currency name or country and scopes conditional responses to the search', async () => {
+    await insertTodayRate(testApp.rDataService, {USD: 1, THB: 32, VND: 25000});
+    const url = '/v3/user/currencies/all';
+    const full = await testApp.app.inject({method: 'GET', url});
+    const search = (q: string, etag?: string): Promise<LightMyRequestResponse> =>
+      testApp.app.inject({
+        method: 'GET',
+        url,
+        query: {q},
+        headers: etag ? {'if-none-match': etag} : {},
+      });
+
+    const thai = await search('  тАиЛаНд  ', String(full.headers.etag));
+    expect(thai.statusCode).toBe(200);
+    expect(thai.json()).toMatchObject({
+      currencies: [{code: 'THB'}],
+      exchangeRate: {USD: 1, THB: 32, VND: 25000},
+    });
+
+    const cached = await search('таиланд', String(thai.headers.etag));
+    expect(cached.statusCode).toBe(304);
+    expect(cached.headers.etag).toBe(thai.headers.etag);
+
+    const other = await search('dong', String(thai.headers.etag));
+    expect(other.statusCode).toBe(200);
+    expect(other.json()).toMatchObject({currencies: [{code: 'VND'}]});
+    expect((await search('vn')).json()).toMatchObject({currencies: [{code: 'VND'}]});
+    expect((await search('no-such-currency')).json()).toMatchObject({currencies: []});
+    expect((await search('   ')).headers.etag).toBe(full.headers.etag);
   });
 
   it('returns 404 B4005 when there is no rate for today', async () => {
