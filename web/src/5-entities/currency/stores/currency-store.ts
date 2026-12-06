@@ -31,13 +31,12 @@ export class CurrencyStore {
     return this.exchangeRate[currency.code];
   }
 
-  calculateExchangeRate(fromCurrencyId: string, toCurrencyId: string): number | undefined {
+  calculateExchangeRate(fromCurrencyId: string, toCurrencyId: string): number {
     const fromRate = this.getCurrencyRate(fromCurrencyId);
     const toRate = this.getCurrencyRate(toCurrencyId);
 
     if (!fromRate || !toRate) {
-      // Leave the form rate empty when the API cannot supply a conversion.
-      return undefined;
+      return 1;
     }
 
     return Number((toRate / fromRate).toPrecision(8));

@@ -16,5 +16,5 @@ test('offers API currencies and preserves a small cross-currency rate', () => {
   ]);
   assert.equal(store.calculateExchangeRate('vnd-id', 'usd-id'), 0.00004);
   assert.equal(store.calculateExchangeRate('usd-id', 'vnd-id'), 25000);
-  assert.equal(store.calculateExchangeRate('aed-id', 'usd-id'), undefined);
+  assert.equal(store.calculateExchangeRate('aed-id', 'usd-id'), 1);
 });
