@@ -1,5 +1,5 @@
 import {Body, Controller, Headers, HttpCode, HttpStatus, Param, Post} from '@nestjs/common';
-import {ApiResponse, ApiTags} from '@nestjs/swagger';
+import {ApiOperation, ApiResponse, ApiTags} from '@nestjs/swagger';
 
 import {GetEventExpensesV2UseCase} from '#usecases/users/v2';
 import {GetExpenseHistoryV4UseCase, SaveEventExpenseV4UseCase, UpdateEventExpenseV4UseCase} from '#usecases/users/v4';
@@ -39,6 +39,19 @@ export class UserV4Controller {
       eventId,
       pinCode,
     });
+    return unwrapResult(result);
+  }
+
+  @Post(UserV4Routes.getEventExpensesHistory)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({summary: 'Returns all expense versions for an event, ordered by expense ID and version'})
+  @ApiResponse({status: HttpStatus.OK, type: [ExpenseV4ResponseDto]})
+  async getEventExpensesHistory(
+    @Param() {eventId}: GetEventExpensesV4ParamsDto,
+    @Body() {pinCode}: ExpenseV4PinCodeDto,
+    @Headers('user-agent') userAgent: string | undefined,
+  ): Promise<ExpenseV4ResponseDto[]> {
+    const result = await this.getExpenseHistoryV4UseCase.execute({userAgent, eventId, pinCode});
     return unwrapResult(result);
   }
 

@@ -1,5 +1,5 @@
 import {CurrencyCode} from '#domain/entities/currency.entity';
-import {ExpenseType} from '#domain/entities/expense.entity';
+import {ExpenseType, IExpense} from '#domain/entities/expense.entity';
 
 import {createEvent, findCurrencyIdByCode} from '../support/fixtures';
 import {TestApp, createTestApp} from '../support/test-app';
@@ -21,6 +21,132 @@ describe('HTTP /v4/user expenses', () => {
     await testApp.reset();
     usdId = await findCurrencyIdByCode(testApp.rDataService, CurrencyCode.USD);
     eurId = await findCurrencyIdByCode(testApp.rDataService, CurrencyCode.EUR);
+  });
+
+  it('returns complete event expense history in id and version order while latest reads stay collapsed', async () => {
+    const event = await createEvent(testApp.app, {currencyId: usdId, version: 2});
+    const foreignEvent = await createEvent(testApp.app, {currencyId: usdId, version: 2});
+    const [alice, bob] = event.users;
+    const [foreignAlice, foreignBob] = foreignEvent.users;
+    if (!alice || !bob || !foreignAlice || !foreignBob) {
+      throw new Error('Test events require two participants');
+    }
+    const original: IExpense = {
+      id: 'expense-a',
+      version: 1,
+      eventId: event.id,
+      description: 'Dinner',
+      userWhoPaidId: alice.id,
+      currencyId: eurId,
+      expenseType: ExpenseType.Expense,
+      splitInformation: [{userId: bob.id, amount: 40, exchangedAmount: 50}],
+      isCustomRate: true,
+      createdAt: new Date('2026-01-01T12:00:00Z'),
+      updatedAt: new Date('2026-01-01T12:00:00Z'),
+    };
+    const revised = {...original, version: 2, description: 'Corrected dinner'};
+    const latest = {
+      ...original,
+      version: 3,
+      splitInformation: [{userId: bob.id, amount: 30, exchangedAmount: 37.5}],
+    };
+    const refund = {...original, id: 'expense-b', expenseType: ExpenseType.Refund};
+    const revisedRefund = {...refund, version: 2, description: 'Corrected refund'};
+    const foreign = {
+      ...original,
+      id: 'foreign-expense',
+      eventId: foreignEvent.id,
+      userWhoPaidId: foreignAlice.id,
+      splitInformation: [{userId: foreignBob.id, amount: 10, exchangedAmount: 12.5}],
+    };
+    await testApp.rDataService.expense.insert([revisedRefund, latest, foreign, original, refund, revised]);
+
+    const response = await testApp.app.inject({
+      method: 'POST',
+      url: `/v4/user/event/${event.id}/expenses/history`,
+      headers: {'user-agent': 'CommonEx/11 (Android/r)'},
+      payload: {pinCode: '1234'},
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(
+      [original, revised, latest, refund, revisedRefund].map((expense) => ({
+        ...expense,
+        createdAt: expense.createdAt.toISOString(),
+        updatedAt: expense.updatedAt.toISOString(),
+      })),
+    );
+
+    const latestResponse = await testApp.app.inject({
+      method: 'POST',
+      url: `/v4/user/event/${event.id}/expenses`,
+      payload: {pinCode: '1234'},
+    });
+    expect(latestResponse.statusCode).toBe(200);
+    expect(latestResponse.json()).toMatchObject([
+      {id: original.id, version: 3},
+      {id: refund.id, version: 2},
+    ]);
+  });
+
+  it.each([1, 2] as const)(
+    'returns an empty history for an accessible protocol %s event with no expenses',
+    async (version) => {
+      const event = await createEvent(testApp.app, {currencyId: usdId, version});
+      const response = await testApp.app.inject({
+        method: 'POST',
+        url: `/v4/user/event/${event.id}/expenses/history`,
+        headers: {'user-agent': `CommonEx/${version === 1 ? 10 : 11} (iOS/r)`},
+        payload: {pinCode: '1234'},
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual([]);
+    },
+  );
+
+  it('protects event expense history with event access and mobile protocol checks', async () => {
+    const event = await createEvent(testApp.app, {currencyId: usdId, version: 2});
+    const wrongPin = await testApp.app.inject({
+      method: 'POST',
+      url: `/v4/user/event/${event.id}/expenses/history`,
+      payload: {pinCode: '9999'},
+    });
+    expect(wrongPin.statusCode).toBe(403);
+    expect(wrongPin.json()).toMatchObject({code: 'B4003'});
+
+    for (const userAgent of ['CommonEx/10 (Android/r)', 'CommonEx/10 (iOS/r)']) {
+      const incompatible = await testApp.app.inject({
+        method: 'POST',
+        url: `/v4/user/event/${event.id}/expenses/history`,
+        headers: {'user-agent': userAgent},
+        payload: {pinCode: '1234'},
+      });
+      expect(incompatible.statusCode).toBe(403);
+      expect(incompatible.json()).toMatchObject({code: 'B4020', requiredVersion: 2});
+    }
+
+    const missing = await testApp.app.inject({
+      method: 'POST',
+      url: '/v4/user/event/missing-event/expenses/history',
+      payload: {pinCode: '1234'},
+    });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json()).toMatchObject({code: 'B4001'});
+
+    const deleted = await testApp.app.inject({
+      method: 'DELETE',
+      url: `/user/event/${event.id}`,
+      payload: {pinCode: '1234'},
+    });
+    expect(deleted.statusCode).toBe(200);
+    const gone = await testApp.app.inject({
+      method: 'POST',
+      url: `/v4/user/event/${event.id}/expenses/history`,
+      payload: {pinCode: '1234'},
+    });
+    expect(gone.statusCode).toBe(410);
+    expect(gone.json()).toMatchObject({code: 'B4002'});
   });
 
   it('creates version one and returns the complete revision history', async () => {
