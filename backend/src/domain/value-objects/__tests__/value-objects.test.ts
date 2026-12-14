@@ -83,12 +83,20 @@ describe('value objects', () => {
     });
   });
 
-  it('generates a 64-hex token that expires in 14 days', () => {
+  it('generates a 64-hex token that expires in 365 days', () => {
     const {value} = new EventShareTokenValueObject({eventId: 'e'});
 
     expect(value.token).toMatch(/^[0-9a-f]{64}$/);
-    expect(value.expiresAt).toEqual(new Date('2026-01-15T00:00:00.000Z'));
+    expect(value.expiresAt).toEqual(new Date('2027-01-01T00:00:00.000Z'));
     expect(value.createdAt).toEqual(now);
+  });
+
+  it('preserves the expiry of an existing share token', () => {
+    const expiresAt = new Date('2026-01-15T00:00:00.000Z');
+    const {value} = new EventShareTokenValueObject({eventId: 'e', token: 'existing-token', expiresAt});
+
+    expect(value.token).toBe('existing-token');
+    expect(value.expiresAt).toEqual(expiresAt);
   });
 
   it('expires an idempotency key after 5 minutes', () => {

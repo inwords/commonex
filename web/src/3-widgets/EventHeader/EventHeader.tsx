@@ -11,6 +11,7 @@ import {PinCodeDisplay} from '@/6-shared/ui/PinCodeDisplay';
 import {expenseStore} from '@/5-entities/expense/stores/expense-store';
 import {currencyStore} from '@/5-entities/currency/stores/currency-store';
 import {useContent} from '@/6-shared/i18n/useContent';
+import {languageStore} from '@/6-shared/i18n/languageStore';
 import copy from 'copy-to-clipboard';
 
 export const EventHeader = observer(() => {
@@ -32,7 +33,7 @@ export const EventHeader = observer(() => {
         return;
       }
 
-      const {token} = await eventService.createEventShareToken(
+      const {token, expiresAt} = await eventService.createEventShareToken(
         eventStore.currentEvent.id,
         eventStore.currentEvent.pinCode,
       );
@@ -46,7 +47,12 @@ export const EventHeader = observer(() => {
       }
       analyticsService.track({name: 'invitation_copied'});
 
-      notificationStore.setNotification(content.EventHeader.linkCopied, 'success');
+      const expiryDate = new Date(expiresAt).toLocaleDateString(languageStore.language, {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
+      notificationStore.setNotification(content.EventHeader.linkCopied.replace('{date}', expiryDate), 'success');
     } catch (error) {
       analyticsService.track({name: 'invitation_failed', params: {reason: analyticsService.failureReason(error)}});
     }
