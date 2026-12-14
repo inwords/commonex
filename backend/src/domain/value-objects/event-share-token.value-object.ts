@@ -6,7 +6,7 @@ import {IEventShareToken} from '#domain/entities/event-share-token.entity';
 import {ValueObject} from '#domain/value-objects/value-object';
 
 const TOKEN_LENGTH_BYTES = 32;
-const DEFAULT_EXPIRATION_DAYS = 14;
+const DEFAULT_EXPIRATION_DAYS = 365;
 
 export type TEventShareTokenDefaultKeys = keyof Pick<IEventShareToken, 'token' | 'expiresAt' | 'createdAt'>;
 

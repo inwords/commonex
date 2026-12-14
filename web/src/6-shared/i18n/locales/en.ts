@@ -53,7 +53,7 @@ const en: Locale = {
     totalSpent: 'Total spent:',
     youSpent: 'You spent:',
     copyLink: 'Copy trip link',
-    linkCopied: 'Link copied! Do not share this link with strangers. The link will be active for 14 days.',
+    linkCopied: 'Link copied! Do not share this link with strangers. This link is valid until {date}.',
   },
   EventTabs: {
     myExpenses: 'My expenses',
