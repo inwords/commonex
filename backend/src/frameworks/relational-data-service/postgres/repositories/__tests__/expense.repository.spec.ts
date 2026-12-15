@@ -289,5 +289,31 @@ describe('ExpenseRepository', () => {
       const [history] = await relationalDataService.expense.findHistoryById(original.eventId, original.id);
       expect(history).toEqual([original]);
     });
+
+    it('returns every event expense snapshot ordered by id and version', async () => {
+      const revised = {...original, version: 2, description: 'Corrected dinner'};
+      const latest = {...original, version: 3, description: 'Final dinner'};
+      const refund = {...original, id: 'expense-0', expenseType: ExpenseType.Refund};
+      const revisedRefund = {
+        ...refund,
+        version: 2,
+        splitInformation: [{userId: 'user-2', amount: 80, exchangedAmount: 80}],
+      };
+      const foreign = {...original, id: 'foreign-expense', eventId: 'other-event'};
+      await relationalDataService.expense.insert([latest, revisedRefund, foreign, original, refund, revised]);
+
+      const [history, queryDetails] = await relationalDataService.expense.findHistoryByEventId(original.eventId);
+
+      expect(history).toEqual([refund, revisedRefund, original, revised, latest]);
+      expect(queryDetails).toMatchSnapshot();
+    });
+
+    it('returns an empty event history when there are no matching expenses', async () => {
+      await relationalDataService.expense.insert(original);
+
+      const [history] = await relationalDataService.expense.findHistoryByEventId('other-event');
+
+      expect(history).toEqual([]);
+    });
   });
 });

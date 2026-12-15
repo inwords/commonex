@@ -19,7 +19,7 @@ import {CheckEventVersionSharedUseCase} from '#usecases/shared/check-event-versi
 interface Input {
   userAgent?: string | undefined;
   eventId: string;
-  id: string;
+  id?: string;
   pinCode: string;
 }
 type Output = Result<
@@ -46,6 +46,12 @@ export class GetExpenseHistoryV4UseCase implements UseCase<Input, Output> {
     if (isError(validation)) {
       return validation;
     }
+
+    if (id === undefined) {
+      const [history] = await this.rDataService.expense.findHistoryByEventId(eventId);
+      return success(history);
+    }
+
     const [history] = await this.rDataService.expense.findHistoryById(eventId, id);
     if (history.length === 0) {
       return error(new ExpenseNotFoundError());

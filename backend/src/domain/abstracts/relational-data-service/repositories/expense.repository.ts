@@ -16,6 +16,10 @@ export abstract class ExpenseRepositoryAbstract {
     id: IExpense['id'],
     trx?: ITransaction,
   ) => Promise<[result: IExpense[], queryDetails: IQueryDetails]>;
+  abstract findHistoryByEventId: (
+    eventId: IExpense['eventId'],
+    trx?: ITransaction,
+  ) => Promise<[result: IExpense[], queryDetails: IQueryDetails]>;
   abstract findAll: (
     input: {limit: number},
     trx?: ITransaction,

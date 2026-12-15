@@ -30,7 +30,7 @@ export class ExpenseRepository extends BaseRepository implements ExpenseReposito
   };
 
   readonly findLatestById: ExpenseRepositoryAbstract['findLatestById'] = async (eventId, id, trx) => {
-    const query = this.createExpenseVersionsQuery(eventId, id, trx)
+    const query = this.createExpenseVersionsQuery(eventId, trx, id)
       .orderBy(`${this.queryName}.version`, 'DESC')
       .limit(1);
     if (trx?.lock) {
@@ -42,7 +42,16 @@ export class ExpenseRepository extends BaseRepository implements ExpenseReposito
   };
 
   readonly findHistoryById: ExpenseRepositoryAbstract['findHistoryById'] = async (eventId, id, trx) => {
-    const query = this.createExpenseVersionsQuery(eventId, id, trx).orderBy(`${this.queryName}.version`, 'ASC');
+    const query = this.createExpenseVersionsQuery(eventId, trx, id).orderBy(`${this.queryName}.version`, 'ASC');
+    const queryDetails = this.getQueryDetails(query);
+    const result = await query.getMany();
+    return [result, queryDetails];
+  };
+
+  readonly findHistoryByEventId: ExpenseRepositoryAbstract['findHistoryByEventId'] = async (eventId, trx) => {
+    const query = this.createExpenseVersionsQuery(eventId, trx)
+      .orderBy(`${this.queryName}.id`, 'ASC')
+      .addOrderBy(`${this.queryName}.version`, 'ASC');
     const queryDetails = this.getQueryDetails(query);
     const result = await query.getMany();
     return [result, queryDetails];
@@ -80,12 +89,15 @@ export class ExpenseRepository extends BaseRepository implements ExpenseReposito
 
   private createExpenseVersionsQuery(
     eventId: IExpense['eventId'],
-    id: IExpense['id'],
-    trx?: ITransaction,
+    trx: ITransaction | undefined,
+    id?: IExpense['id'],
   ): SelectQueryBuilder<ExpenseEntity> {
-    return this.getRepository(this.dataSource, ExpenseEntity, trx)
+    const query = this.getRepository(this.dataSource, ExpenseEntity, trx)
       .createQueryBuilder(this.queryName)
-      .where(`${this.queryName}.event_id = :eventId`, {eventId})
-      .andWhere(`${this.queryName}.id = :id`, {id});
+      .where(`${this.queryName}.event_id = :eventId`, {eventId});
+    if (id !== undefined) {
+      query.andWhere(`${this.queryName}.id = :id`, {id});
+    }
+    return query;
   }
 }
